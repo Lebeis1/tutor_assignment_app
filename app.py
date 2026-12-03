@@ -19,7 +19,7 @@ APP_PASSWORD = os.environ.get("APP_PASSWORD", "")
 RUNNING_ON_RENDER = bool(os.environ.get("RENDER"))
 
 
-@app.before_request
+# @app.before_request
 def require_password():
     if not APP_PASSWORD:
         if RUNNING_ON_RENDER:
