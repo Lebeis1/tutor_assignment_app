@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LRC Tutor Matcher – Capstone Project</title>
+<meta name="description" content="A web app that turns the Learning Resource Center's tutor-preference spreadsheet into an editable draft of tutor-to-class placements in a few seconds.">
+<meta property="og:title" content="LRC Tutor Matcher">
+<meta property="og:description" content="Tutor-to-class placement drafts from an Excel workbook, built with Python, Flask and SciPy.">
+<meta property="og:type" content="website">
+<style>
+  :root{
+    --ink:#16252d; --muted:#53656f; --line:#d9e4e9; --bg:#f6fafb; --card:#ffffff;
+    --teal:#1f7f9c; --teal-dark:#14566b; --teal-soft:#e3f2f7; --accent:#c9702a;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6;font-size:17px}
+  a{color:var(--teal-dark)}
+  a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+  .hero{background:linear-gradient(135deg,#14566b 0%,#1f7f9c 100%);color:#fff;padding:72px 0 64px}
+  .eyebrow{font-size:14px;letter-spacing:.08em;text-transform:uppercase;opacity:.85;margin:0 0 14px}
+  h1{font-size:clamp(36px,6vw,56px);line-height:1.1;margin:0 0 18px;letter-spacing:-.02em}
+  .lead{font-size:clamp(18px,2.4vw,22px);max-width:720px;margin:0 0 30px;opacity:.95}
+  .buttons{display:flex;gap:14px;flex-wrap:wrap}
+  .btn{display:inline-block;padding:13px 22px;border-radius:10px;font-weight:600;text-decoration:none;font-size:16px}
+  .btn-primary{background:#fff;color:var(--teal-dark)}
+  .btn-ghost{border:2px solid rgba(255,255,255,.75);color:#fff}
+  .btn:hover{transform:translateY(-1px)}
+  .note{font-size:14px;opacity:.85;margin:18px 0 0}
+  section{padding:56px 0 8px}
+  h2{font-size:28px;margin:0 0 12px;letter-spacing:-.01em}
+  h3{font-size:18px;margin:0 0 6px}
+  p{margin:0 0 14px}
+  .muted{color:var(--muted)}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:22px;padding:0;list-style:none;counter-reset:s}
+  .steps li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;counter-increment:s}
+  .steps li::before{content:counter(s);display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--teal);color:#fff;font-weight:700;align-items:center;justify-content:center;margin-bottom:10px}
+  .steps p{margin:0;color:var(--muted);font-size:15.5px}
+  ol.rules{padding-left:22px;margin:10px 0 18px}
+  ol.rules li{margin-bottom:6px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:760px){.cols{grid-template-columns:1fr}}
+  ul.plain{margin:6px 0 0;padding-left:20px}
+  ul.plain li{margin-bottom:6px}
+  figure{margin:30px 0 0}
+  figure img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line);box-shadow:0 8px 28px rgba(20,86,107,.12)}
+  figcaption{font-size:15px;color:var(--muted);margin-top:10px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-top:20px}
+  .stat{background:var(--teal-soft);border-radius:14px;padding:18px}
+  .stat b{display:block;font-size:34px;line-height:1.1;color:var(--teal-dark)}
+  .stat span{font-size:15px;color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;padding:0;margin:14px 0 0;list-style:none}
+  .chips li{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:15px}
+  footer{margin-top:64px;padding:28px 0 40px;border-top:1px solid var(--line);font-size:15px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Capstone project &middot; CSU Channel Islands &middot; COMP 499</p>
+    <h1>LRC Tutor Matcher</h1>
+    <p class="lead">A web app that turns the Learning Resource Center's tutor-preference spreadsheet into an editable draft of tutor-to-class placements in a few seconds.</p>
+    <div class="buttons">
+      <a class="btn btn-primary" href="https://lrc-tutor-placement.onrender.com">Open the live app</a>
+      <a class="btn btn-ghost" href="https://github.com/Lebeis1/tutor_assignment_app">View the code on GitHub</a>
+    </div>
+    <p class="note">The first visit can take up to a minute while the free host wakes up.</p>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+
+  <section id="problem">
+    <h2>The problem</h2>
+    <p>Every semester the Learning Resource Center (LRC) at CSU Channel Islands assigns its Embedded Peer Educators (tutors) to the classes that need support. Tutors rank up to three classes in a large Excel workbook, and staff then match everyone by hand while balancing preferences, seniority, availability and which classes need help most. Historically this has taken one to two days.</p>
+    <p>No existing software fit the LRC's rules, so this project was built specifically for the task. It produces a draft that staff review and adjust, because some placements depend on judgment a spreadsheet cannot hold.</p>
+  </section>
+
+  <section id="how">
+    <h2>What it does</h2>
+    <ol class="steps">
+      <li><h3>Upload</h3><p>Staff upload the placement workbook (.xlsx) exactly as they already use it.</p></li>
+      <li><h3>Match</h3><p>A matching algorithm finds the best assignment under the LRC's rules.</p></li>
+      <li><h3>Review</h3><p>The draft appears on a page where staff can drag tutors between classes, undo, and see warnings.</p></li>
+      <li><h3>Export</h3><p>The edited draft downloads as an Excel file, with changes marked.</p></li>
+    </ol>
+  </section>
+
+  <section id="screens">
+    <h2>See it in action</h2>
+    <p class="muted">All screenshots use an anonymized copy of the workbook (tutors appear as &ldquo;Tutor 01&rdquo;, &ldquo;Tutor 02&rdquo;, and so on).</p>
+    <figure>
+      <a href="images/draft.png"><img src="images/draft.png" alt="The draft placements page, with summary cards showing 72 of 82 classes filled, tier fill badges, and tabs for By class, By tutor and Needs attention." loading="lazy"></a>
+      <figcaption><strong>The draft.</strong> Summary cards, how many tutors got their first, second or third choice, notes about the file, and how full each priority tier is.</figcaption>
+    </figure>
+    <figure>
+      <a href="images/tutor-list.png"><img src="images/tutor-list.png" alt="A class expanded to show every tutor who listed it, with their choice, seniority, current weekly hours, and buttons to replace the assigned tutor or add a second tutor." loading="lazy"></a>
+      <figcaption><strong>Switching tutors in one click.</strong> Click a class name to see everyone who listed it, with their weekly hours, then replace the tutor or add a second one.</figcaption>
+    </figure>
+    <figure>
+      <a href="images/by-tutor.png"><img src="images/by-tutor.png" alt="The By tutor tab showing each tutor's number of classes against their maximum, seniority, and weekly class hours, with a warning color above 9 hours." loading="lazy"></a>
+      <figcaption><strong>Workload at a glance.</strong> Each tutor's classes and weekly hours, with a warning above 9 hours. No tutor is ever placed over 12.</figcaption>
+    </figure>
+  </section>
+
+  <section id="rules">
+    <h2>How the matching works</h2>
+    <div class="cols">
+      <div class="panel">
+        <h3>The LRC's priorities, in order</h3>
+        <ol class="rules">
+          <li>Fill higher-priority classes first (Tier 1, then Tier 2, and so on).</li>
+          <li>Give every tutor with an option at least one class.</li>
+          <li>Avoid Canvas-attached (&ldquo;CAT&rdquo;) placements where possible.</li>
+          <li>Prefer tutors' 1st, 2nd and 3rd choices.</li>
+          <li>Use seniority only to break ties.</li>
+        </ol>
+        <p class="muted" style="margin:0">Also handled: per-tutor class limits, locked tutors, canceled classes, and lecture-plus-lab groups.</p>
+      </div>
+      <div class="panel">
+        <h3>The approach</h3>
+        <p>Each possible tutor-and-class pairing gets a score. Each priority level is weighted to outrank everything beneath it, so a higher priority can never lose to a lower one. SciPy's assignment solver then finds the highest-scoring combination.</p>
+        <p style="margin:0">When a tutor would exceed the 12-hour weekly limit, an integer program takes over and optimizes the priorities one level at a time.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="results">
+    <h2>Results</h2>
+    <p class="muted">Tested on the Fall 2026 placement workbook (tutor names anonymized).</p>
+    <div class="stats">
+      <div class="stat"><b>72 of 82</b><span>classes with tutor names filled</span></div>
+      <div class="stat"><b>63 of 63</b><span>top-priority classes (Tier 1, Tier 1 EU, Tier 2) staffed</span></div>
+      <div class="stat"><b>about 1 second</b><span>to produce a draft</span></div>
+      <div class="stat"><b>0</b><span>tutors over the 12-hour weekly limit</span></div>
+    </div>
+    <p style="margin-top:20px">The 10 open classes are ones whose only listed tutors had already reached their class limit, so they are flagged for staff to resolve. The solver was also checked against an exhaustive search on 550 randomly generated problems, and the results matched every time.</p>
+  </section>
+
+  <section id="try">
+    <h2>Try it yourself</h2>
+    <ol class="rules">
+      <li>Download the <a href="https://github.com/Lebeis1/tutor_assignment_app/raw/main/sample_data/lrc_sample_workbook.xlsx">anonymized sample workbook</a>.</li>
+      <li>Open the <a href="https://lrc-tutor-placement.onrender.com">live app</a> and upload it.</li>
+      <li>Drag a tutor to another class, or click a class name to see who else listed it, then press <em>Export to Excel</em>.</li>
+    </ol>
+  </section>
+
+  <section id="built">
+    <h2>Built with</h2>
+    <ul class="chips">
+      <li>Python</li><li>Flask</li><li>SciPy</li><li>pandas</li><li>openpyxl</li><li>HTML, CSS &amp; JavaScript</li><li>Gunicorn</li><li>Render</li><li>GitHub</li>
+    </ul>
+    <p style="margin-top:18px">The README in the <a href="https://github.com/Lebeis1/tutor_assignment_app">repository</a> covers how to run it locally and how the code is organized.</p>
+  </section>
+
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    Andre Bortoloto Lebeis &middot; Computer Science, CSU Channel Islands &middot; Advisor: Michael Soltys &middot; Fall 2026
+  </div>
+</footer>
+
+</body>
+</html>
