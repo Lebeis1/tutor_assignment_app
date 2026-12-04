@@ -55,7 +55,7 @@ To try the app without real data, upload `sample_data/lrc_sample_workbook.xlsx`,
 an anonymized copy of a placement workbook.
 
 `python app.py` starts Flask's built-in development server, which is intended for
-local use. Flask prints a warning saying so when it starts which is expected.
+local use. Flask prints a warning saying so when it starts, which is expected.
 
 ### What happens to uploaded files
 
@@ -67,16 +67,16 @@ files only.
 
 ## What the Results Page Shows
 
-- **By class:** every class with its assigned tutor, which choice (1st, 2nd,
+- By class: every class with its assigned tutor, which choice (1st, 2nd,
   3rd) that was for the tutor, warnings, and any other equally good options.
   Filter by class or tutor name, or tick "Show only open classes". Each class
   shows when it meets and how many hours a week that is. **Click a class name**
   to open a list of everyone who listed it: their choice rank, CAT or lock
   marks, where else they are placed, and their weekly hours now and with this
   class added.
-- **By tutor:** a read-only summary of each tutor's classes, load and weekly
+- By tutor: a read-only summary of each tutor's classes, load and weekly
   hours, plus the tutors who have no class yet.
-- **Needs attention:** open classes and warnings in one place, including tutors
+- Needs attention: open classes and warnings in one place, including tutors
   over 9 hours a week.
 - Notices at the top for things worth checking in the file (for example a Link
   Group label used only once).
@@ -181,10 +181,10 @@ of meeting days. `MW 01:30 PM - 02:45 PM` is 2.5 hours a week. A tutor's weekly
 hours are the total of every section they are placed in. A linked lecture and
 lab both count, and each of two tutors on a class counts it.
 
-- **Limit: no tutor is ever placed over 12 hours a week.** The draft is the best
+- Limit: no tutor is ever placed over 12 hours a week. The draft is the best
   assignment that respects this. If the limit leaves a class open that would
   otherwise have a tutor, a notice names it.
-- **Warning above 9 hours.** The tutor's name turns amber wherever it appears,
+- Warning above 9 hours. The tutor's name turns amber wherever it appears,
   and the tutor is listed under "Needs attention" and on their card on the
   By tutor tab. Above 12 (possible after you move people by hand, or from locks)
   it turns red.
@@ -206,13 +206,13 @@ results page and the Summary sheet say how many were skipped.
 Give classes that belong together the same label in the `Link Group` column, for
 example `PSY 300 - A` on a lecture and its lab(s).
 
-- A linked group counts as **one class** toward a tutor's Max Classes, but each
+- A linked group counts as one class toward a tutor's Max Classes, but each
   section is still shown as its own row.
-- A tutor can take the whole group only if they listed **every** section in it.
+- A tutor can take the whole group only if they listed every section in it.
 - If that is not possible, or it would leave classes unfilled or tutors without
   a class, the group is split and a notice explains why. A lab can then go to a
   different tutor.
-- Sections in a group that have **no tutor names** at all are assumed unfillable.
+- Sections in a group that have no tutor names at all are assumed unfillable.
   They are shown as "also linked, not placed" and are never filled automatically.
 
 ## How the Draft Is Chosen
@@ -220,16 +220,15 @@ example `PSY 300 - A` on a lecture and its lab(s).
 The app finds the best assignment under these rules, in this order of
 importance:
 
-0. Locked tutors (`(locked)`) are placed first, as the sheet says. No tutor goes
-   over 12 hours a week in classes.
-1. Only tutors' listed choices are used. Classes with no tutor names stay open.
-2. Higher tiers are filled first, and a higher tier always wins over a lower one.
-3. As many tutors as possible get at least one class.
-4. Placements marked `(CAT)` in non-CAT Only classes are avoided.
-5. Higher preference scores are better (1st choice = 3, 2nd = 2, 3rd = 1).
-6. Seniority (Lead, then Returning, then New) only breaks remaining ties.
+1. Locked tutors (`(locked)`) are placed first. 
+2. Only tutors' listed choices are used. Classes with no tutor names stay open.
+3. Higher tiers are filled first, and a higher tier always wins over a lower one.
+4. As many tutors as possible get at least one class.
+5. Placements marked `(CAT)` in non-CAT Only classes are avoided.
+6. Higher preference scores are better (1st choice = 3, 2nd = 2, 3rd = 1).
+7. Seniority (Lead, then Returning, then New) only breaks remaining ties.
 
-No tutor gets more than their Max Classes. The matching is solved exactly (with
+No tutor gets more than their Max Classes or goes over 12 hours a week in classes. The matching is solved exactly (with
 SciPy's `linear_sum_assignment`, or SciPy's integer-programming solver when the
 12-hour limit gets in the way), so the draft is optimal under these
 rules.
@@ -280,6 +279,5 @@ broke. The brute-force search is used only in these tests. The app never runs it
 ├── test_link_groups.py    # Solver vs brute force, Link Group tests
 ├── test_export.py         # Export tests
 ├── test_canceled.py       # Canceled-class tests
-├── test_locked.py         # Locked-tutor tests
 └── uploads/               # Temporary storage for uploads (cleaned automatically)
 ```
