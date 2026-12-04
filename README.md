@@ -1,8 +1,8 @@
-# Tutor Placement Draft Tool
+# LRC Tutor Matcher
 
 A web app for the Learning Resource Center (LRC). Staff upload the placement
 workbook, where tutors list their top three class choices, and the app produces
-a **draft** assignment of tutors to classes. The draft is a starting point to
+a draft assignment of tutors to classes. The draft is a starting point to
 review and adjust, not a final answer: staff can drag and drop tutors to change
 it, then download the result as an Excel file.
 
@@ -11,11 +11,12 @@ it, then download the result as an Excel file.
 - Python 3.11+
 - pip
 
-Python packages used:
+Python packages used (all listed in `requirements.txt`):
 
 - `flask` (web app)
 - `pandas` and `openpyxl` (reading and writing `.xlsx` files)
 - `scipy` (the matching solver)
+- `gunicorn` (web server used by the hosted version)
 
 ## Setup
 
@@ -38,7 +39,7 @@ source venv/bin/activate
 Install dependencies:
 
 ```bash
-pip install flask pandas openpyxl scipy
+pip install -r requirements.txt
 ```
 
 ## Running the Web App
@@ -50,15 +51,16 @@ python app.py
 Open `http://127.0.0.1:5000/` in a browser, choose the `.xlsx` workbook, and
 upload it. The results page opens with the draft.
 
-Flask prints "This is a development server" when it starts. That is normal for
-local use. If other people will use the tool on a shared machine or server, run
-it under a production server instead and turn off debug mode (see "Running it
-for real" below).
+To try the app without real data, upload `sample_data/lrc_sample_workbook.xlsx`,
+an anonymized copy of a placement workbook.
+
+`python app.py` starts Flask's built-in development server, which is intended for
+local use. Flask prints a warning saying so when it starts which is expected.
 
 ### What happens to uploaded files
 
 Each upload is saved briefly under a random name in the `uploads` folder, read,
-and deleted straight after the run, even if the run fails. As a safety net, any
+and deleted straight after the run, even if the run fails. As a safeguard, any
 leftover file older than 5 minutes is removed when the app starts and on each
 upload. Nothing is kept between runs. Uploads are limited to 10 MB and `.xlsx`
 files only.
@@ -75,7 +77,7 @@ files only.
 - **By tutor:** a read-only summary of each tutor's classes, load and weekly
   hours, plus the tutors who have no class yet.
 - **Needs attention:** open classes and warnings in one place, including tutors
-  with a lot of weekly hours.
+  over 9 hours a week.
 - Notices at the top for things worth checking in the file (for example a Link
   Group label used only once).
 
@@ -86,7 +88,7 @@ files only.
   class.
 - Dropping on a class that already has a tutor replaces them, and the replaced
   tutor goes to the tray.
-- **Two tutors on one class:** while you drag, a dashed "+ add a 2nd tutor" spot
+- Two tutors on one class: while you drag, a dashed "+ add a 2nd tutor" spot
   appears next to the current tutor on classes that have one. Drop the name on
   that spot to add a second tutor instead of replacing. With a name selected from
   the tray, click that spot instead. On a class that already has two tutors,
@@ -101,7 +103,7 @@ files only.
   that separates them.
 - Undo and Reset buttons are available, and the page warns before you leave with
   unsaved changes.
-- **Export to Excel** downloads exactly what is on screen, including your edits.
+- Export to Excel downloads exactly what is on screen, including edits.
   The Assignments sheet has the course (for example `MATH 300`) and its section
   (for example `2`) in separate columns, plus columns for a second tutor. The
   By Tutor sheet includes each tutor's weekly hours in classes (amber over 9,
@@ -112,7 +114,7 @@ files only.
 
 The app reads the real LRC placement workbook.
 
-**`Choices Round 1` sheet** (required). One row per class. The app finds the
+**`Choices Round 1`** sheet (required to have that name). One row per class. The app finds the
 header row by looking for the last row that contains both "1st Choice" and
 "2nd Choice". The columns it uses:
 
@@ -126,7 +128,7 @@ header row by looking for the last row that contains both "1st Choice" and
 
 Other columns (instructor, building, and so on) are ignored.
 
-**`Tutors` sheet** (optional). One row per tutor:
+**`Tutors`** sheet (optional). One row per tutor:
 
 | Tutor Name | Seniority | Max Classes |
 |---|---|---|
@@ -149,7 +151,7 @@ Tier 1, Tier 1 EU, Tier 2, Tier 3, then CAT Only.
 - Writing exactly `(locked)` next to a name (any capitalization) fixes that tutor
   to that class, whoever else listed it. See "Locked tutors" below.
 - Any other note in parentheses, such as `(possibly locked)` or `(CAT like last
-  sem!)`, is ignored: it does not change the draft and is not shown on the
+  semester)`, is ignored: it does not change the draft and is not shown on the
   results page.
 - Write names without extra text outside the parentheses. A name like `Ann Lee
   CAT` is read as a different tutor.
@@ -229,30 +231,12 @@ importance:
 
 No tutor gets more than their Max Classes. The matching is solved exactly (with
 SciPy's `linear_sum_assignment`, or SciPy's integer-programming solver when the
-12-hour limit gets in the way), so the draft is the true optimum under these
-rules, not an approximation.
+12-hour limit gets in the way), so the draft is optimal under these
+rules.
 
 "Other equally good options" appear on a class only when another tutor could
 take it without making the assignment any worse on every rule above, including
 seniority. With seniority filled in, such ties are rare.
-
-## Running the Algorithm Directly
-
-To run the matching without the web interface:
-
-```bash
-python algorithm.py path/to/workbook.xlsx
-```
-
-This prints the assignment for each class. In your own code:
-
-```python
-from placement_service import run_placement
-
-result = run_placement("path/to/workbook.xlsx")
-for row in result["rows"]:
-    print(row["class"], "->", row["tutor"])
-```
 
 ## Running Tests
 
@@ -262,7 +246,6 @@ Run from the project folder:
 python test_link_groups.py
 python test_export.py
 python test_canceled.py
-python test_locked.py
 ```
 
 - `test_link_groups.py` checks the fast solver against a slow brute-force search
@@ -272,31 +255,9 @@ python test_locked.py
 - `test_export.py` checks the Excel export and that malformed export requests
   are rejected.
 - `test_canceled.py` checks that struck-through classes are skipped everywhere.
-- `test_locked.py` checks `(locked)` handling: a lock beats other votes, uses up
-  Max Classes, two locks share a class, and the solver still matches the
-  brute-force search when some tutors already hold a locked class.
 
 Each check prints a `PASS` line. An `AssertionError` points to the behavior that
 broke. The brute-force search is used only in these tests. The app never runs it.
-
-## Running it for real
-
-For anything beyond your own computer, do not use `python app.py`. In `app.py`,
-change the last line to `app.run()` (debug mode can expose your code), or use a
-production server:
-
-```bash
-# Windows
-pip install waitress
-waitress-serve --port 5000 app:app
-
-# macOS / Linux
-pip install gunicorn
-gunicorn app:app
-```
-
-The workbook contains tutor names and choices, so restrict access to people who
-should see it.
 
 ## Project Structure
 
@@ -308,6 +269,10 @@ should see it.
 ├── link_groups.py         # Link Group handling: merging, splitting, expanding
 ├── excel_handler.py       # Reads the workbook: choices, tutors, canceled classes
 ├── exporter.py            # Builds the downloadable Excel file
+├── requirements.txt       # Python dependencies
+├── sample_data/
+│   └── lrc_sample_workbook.xlsx   # Anonymized workbook for trying the app
+├── docs/                  # Project page (GitHub Pages)
 ├── templates/
 │   ├── base.html
 │   ├── index.html         # Upload page
