@@ -489,8 +489,8 @@ def load_real_choices(file_path, sheet_name="Choices Round 1"):
             "section": "E3L",
             "tier_label": "Tier 1 EU",
             "tier_priority": 1,
-            "candidates": [("Cassidy Rosenbaum", 1), ("Elizabeth Lanovaya", 1)],
-            "cat_candidates": {"Elizabeth Lanovaya"},   # wrote "(CAT)" here
+            "candidates": [("Tutor A", 1), ("Tutor B", 1)],
+            "cat_candidates": {"Tutor B"},   # wrote "(CAT)" here
             "locked_candidates": set(),                 # wrote "(locked)" here
             "minutes": 150,                             # weekly meeting minutes (0 if none)
             "meeting": "MW 01:30 PM - 02:45 PM",        # as written in the sheet

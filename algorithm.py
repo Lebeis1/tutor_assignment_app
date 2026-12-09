@@ -706,8 +706,8 @@ def find_alternative_optimal_assignments(
             "Tier": "Tier 1 EU",
             "is_contested": True,
             "options": [
-                {"Assigned Tutor": "Elizabeth Lanovaya", "Their Choice": 2, "recommended": False},
-                {"Assigned Tutor": "Cassidy Rosenbaum", "Their Choice": 1, "recommended": True},
+                {"Assigned Tutor": "Tutor A", "Their Choice": 2, "recommended": False},
+                {"Assigned Tutor": "Tutor B", "Their Choice": 1, "recommended": True},
             ],
         }
     "options" has exactly one entry for a class with no tie, and more
